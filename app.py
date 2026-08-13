@@ -1,4 +1,7 @@
 # import packages
+import logging
+from typing import Optional
+
 import streamlit as st
 import pandas as pd
 import re
@@ -15,33 +18,68 @@ def get_dataset_path():
     return csv_path
 
 
+def load_dataset(path: str) -> Optional[pd.DataFrame]:
+    """Load CSV dataset with basic validation and caching."""
+    try:
+        df = pd.read_csv(path)
+    except FileNotFoundError:
+        logging.exception("Dataset not found at %s", path)
+        return None
+    except pd.errors.EmptyDataError:
+        logging.exception("CSV file is empty: %s", path)
+        return None
+    except Exception:
+        logging.exception("Unexpected error loading dataset: %s", path)
+        return None
+
+    # Basic validation
+    required_columns = {"SUMMARY", "PRODUCT", "SENTIMENT_SCORE"}
+    if not required_columns.issubset(set(df.columns)):
+        logging.error("Dataset missing required columns: %s", required_columns - set(df.columns))
+        return None
+
+    return df
+
+
 # Helper function to clean text
-def clean_text(text):
+def clean_text(text: str) -> str:
+    if not isinstance(text, str):
+        return ""
     text = text.lower().strip()
     text = re.sub(r'[^\w\s]', '', text)
     return text
 
 
+st.set_page_config(page_title="GenAI Reviews Explorer", layout="wide")
 st.title("Hello, GenAI!")
 st.write("This is your GenAI-powered data processing app.")
+
+# configure logging to Streamlit logger
+logging.basicConfig(level=logging.INFO)
+
 
 # Layout two buttons side by side
 col1, col2 = st.columns(2)
 
 with col1:
     if st.button("📥 Ingest Dataset"):
-        try:
-            csv_path = get_dataset_path()
-            st.session_state["df"] = pd.read_csv(csv_path)
+        csv_path = get_dataset_path()
+        df = load_dataset(csv_path)
+        if df is None:
+            st.error("Failed to load dataset — check logs and CSV format.")
+        else:
+            # cache the dataframe in session state
+            st.session_state["df"] = df
             st.success("Dataset loaded successfully!")
-        except FileNotFoundError:
-            st.error("Dataset not found. Please check the file path.")
 
 with col2:
     if st.button("🧹 Parse Reviews"):
         if "df" in st.session_state:
-            st.session_state["df"]["CLEANED_SUMMARY"] = st.session_state["df"]["SUMMARY"].apply(clean_text)
-            st.success("Reviews parsed and cleaned!")
+            if "CLEANED_SUMMARY" not in st.session_state["df"].columns:
+                st.session_state["df"]["CLEANED_SUMMARY"] = st.session_state["df"]["SUMMARY"].apply(clean_text)
+                st.success("Reviews parsed and cleaned!")
+            else:
+                st.info("Reviews already parsed. Re-run ingestion to refresh.")
         else:
             st.warning("Please ingest the dataset first.")
 
