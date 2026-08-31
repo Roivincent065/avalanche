@@ -88,26 +88,35 @@ if "df" in st.session_state:
     # Product filter dropdown
     st.subheader("🔍 Filter by Product")
     product = st.selectbox("Choose a product", ["All Products"] + list(st.session_state["df"]["PRODUCT"].unique()))
-    st.subheader(f"📁 Reviews for {product}")
+    
 
     if product != "All Products":
         filtered_df = st.session_state["df"][st.session_state["df"]["PRODUCT"] == product]
     else:
         filtered_df = st.session_state["df"]
-    st.dataframe(filtered_df)
-    
-    st.subheader(f"Sentiment Score Distribution for {product}")
-    # Create Plotly histogram
-    fig = px.histogram(
-        filtered_df, 
-        x="SENTIMENT_SCORE", 
-        nbins=10,
-        title="Distribution of Sentiment Scores",
-        labels={"SENTIMENT_SCORE": "Sentiment Score", "count": "Frequency"}
-    )
-    fig.update_layout(
-        xaxis_title="Sentiment Score",
-        yaxis_title="Frequency",
-        showlegend=False
-    )
-    st.plotly_chart(fig, use_container_width=True)
+    review_col, chart_col = st.columns([1.5, 1.0])
+
+    with review_col:
+        with st.container():
+            st.subheader(f"📁 Reviews for {product}")
+            st.dataframe(filtered_df, width="stretch", height=360)
+
+    with chart_col:
+        with st.container():
+            st.subheader(f"Sentiment Score Distribution for {product}")
+            # Create Plotly histogram
+            fig = px.histogram(
+                filtered_df,
+                x="SENTIMENT_SCORE",
+                nbins=10,
+                title="Distribution of Sentiment Scores",
+                labels={"SENTIMENT_SCORE": "Sentiment Score", "count": "Frequency"}
+            )
+            fig.update_layout(
+                xaxis_title="Sentiment Score",
+                yaxis_title="Frequency",
+                showlegend=False,
+                margin=dict(l=10, r=10, t=30, b=10),
+                height=360,
+            )
+            st.plotly_chart(fig, width="stretch")
