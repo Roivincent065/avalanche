@@ -52,7 +52,7 @@ st.set_page_config(
     page_title="Reviews Explorer", page_icon="⚡", layout="wide"
 )
 
-# Modern Minimalist CSS
+# Modern Minimalist CSS with explicit fix for header overlap and dark theme conflicts
 st.markdown(
     """
     <style>
@@ -62,15 +62,20 @@ st.markdown(
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
         }
         
-        .stApp {
-            background-color: #F8FAFC;
-            color: #0F172A;
+        /* Make native Streamlit top bar transparent and clear top text */
+        header[data-testid="stHeader"] {
+            background-color: transparent !important;
         }
         
         .block-container {
-            padding-top: 2rem;
+            padding-top: 4.5rem !important;
             padding-bottom: 2rem;
             max-width: 1320px;
+        }
+
+        .stApp {
+            background-color: #F8FAFC;
+            color: #0F172A;
         }
 
         /* Typography */
@@ -98,6 +103,23 @@ st.markdown(
             max-width: 650px;
         }
 
+        /* Fix high-contrast visibility for form labels and dropdown inputs */
+        label[data-testid="stWidgetLabel"] {
+            color: #0F172A !important;
+            font-weight: 500 !important;
+        }
+
+        div[data-baseweb="select"] * {
+            color: #0F172A !important;
+            background-color: #FFFFFF !important;
+        }
+
+        .stSelectbox > div > div {
+            border-radius: 8px;
+            border: 1px solid #CBD5E1 !important;
+            background-color: #FFFFFF !important;
+        }
+
         /* Buttons */
         .stButton > button {
             background-color: #0F172A;
@@ -115,13 +137,6 @@ st.markdown(
             background-color: #1E293B;
             border-color: #1E293B;
             color: #FFFFFF;
-        }
-
-        /* Input Controls */
-        .stSelectbox > div > div {
-            border-radius: 8px;
-            border: 1px solid #E2E8F0;
-            background-color: #FFFFFF;
         }
 
         /* Metric Box Enhancements */
